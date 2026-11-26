@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>英単語語源 ラテン語・ギリシャ語 ルートエクスプローラー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-4xl mx-auto px-4 py-8">
+    <h1 class="text-3xl font-bold text-center text-indigo-800 mb-2">英単語語源 ルートエクスプローラー</h1>
+    <p class="text-center text-gray-500 mb-8">ラテン語・ギリシャ語の語根を検索して英単語の語源を探ろう</p>
+
+    <div class="bg-white rounded-xl shadow p-6 mb-8">
+      <div class="flex gap-3">
+        <input id="searchInput" type="text" placeholder="語根を入力 (例: port, graph, bio...)"
+          class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+          aria-label="語根を検索">
+        <button id="searchBtn" aria-label="検索する"
+          class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition">検索</button>
+        <button id="clearBtn" aria-label="検索をクリア"
+          class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 transition">クリア</button>
+      </div>
+    </div>
+
+    <div id="resultsArea" class="space-y-4 mb-8"></div>
+
+    <div id="favoritesSection" class="bg-white rounded-xl shadow p-6">
+      <h2 class="text-xl font-bold text-indigo-700 mb-4">⭐ お気に入り語根</h2>
+      <div id="favoritesList" class="flex flex-wrap gap-2"></div>
+      <p id="favEmpty" class="text-gray-400 text-sm">語根カードの ⭐ をクリックして登録できます</p>
+    </div>
+  </div>
+
+  <script>
+    const ROOTS = [
+      { root: 'port', lang: 'Latin', meaning: '運ぶ', derivatives: ['transport', 'export', 'import', 'portable', 'report'] },
+      { root: 'dict', lang: 'Latin', meaning: '言う', derivatives: ['dictate', 'predict', 'contradict', 'verdict', 'edict'] },
+      { root: 'scrib/script', lang: 'Latin', meaning: '書く', derivatives: ['describe', 'script', 'manuscript', 'inscription', 'prescribe'] },
+      { root: 'aud', lang: 'Latin', meaning: '聞く', derivatives: ['audio', 'auditorium', 'audible', 'audience', 'audition'] },
+      { root: 'vis/vid', lang: 'Latin', meaning: '見る', derivatives: ['vision', 'visible', 'video', 'evident', 'provide'] },
+      { root: 'ped', lang: 'Latin', meaning: '足', derivatives: ['pedestrian', 'pedal', 'expedition', 'impede', 'centipede'] },
+      { root: 'man/manu', lang: 'Latin', meaning: '手', derivatives: ['manual', 'manufacture', 'manuscript', 'manage', 'maneuver'] },
+      { root: 'cord/cor', lang: 'Latin', meaning: '心', derivatives: ['cordial', 'accord', 'discord', 'concord', 'record'] },
+      { root: 'fract/frag', lang: 'Latin', meaning: '割る', derivatives: ['fracture', 'fragment', 'fraction', 'fragile', 'infraction'] },
+      { root: 'ject', lang: 'Latin', meaning: '投げる', derivatives: ['project', 'inject', 'reject', 'eject', 'subject'] },
+      { root: 'pos/pon', lang: 'Latin', meaning: '置く', derivatives: ['position', 'deposit', 'compose', 'postpone', 'impose'] },
+      { root: 'duc/duct', lang: 'Latin', meaning: '導く', derivatives: ['conduct', 'produce', 'reduce', 'educate', 'introduce'] },
+      { root: 'spect', lang: 'Latin', meaning: '見る', derivatives: ['inspect', 'spectator', 'respect', 'expect', 'suspect'] },
+      { root: 'graph', lang: 'Greek', meaning: '書く', derivatives: ['photograph', 'biography', 'paragraph', 'graphic', 'geography'] },
+      { root: 'phon', lang: 'Greek', meaning: '音', derivatives: ['telephone', 'microphone', 'symphony', 'phonics', 'saxophone'] },
+      { root: 'chron', lang: 'Greek', meaning: '時間', derivatives: ['chronology', 'synchronize', 'anachronism', 'chronic', 'chronicle'] },
+      { root: 'geo', lang: 'Greek', meaning: '地球', derivatives: ['geology', 'geography', 'geometry', 'geothermal', 'geopolitics'] },
+      { root: 'bio', lang: 'Greek', meaning: '生命', derivatives: ['biology', 'biography', 'biome', 'antibiotic', 'biopsy'] },
+      { root: 'logy', lang: 'Greek', meaning: '学問', derivatives: ['biology', 'psychology', 'sociology', 'ecology', 'geology'] },
+      { root: 'path', lang: 'Greek', meaning: '感じる/病気', derivatives: ['sympathy', 'pathology', 'empathy', 'apathy', 'telepathy'] },
+      { root: 'photo', lang: 'Greek', meaning: '光', derivatives: ['photograph', 'photosynthesis', 'photon', 'photovoltaic', 'telephoto'] },
+      { root: 'aqua', lang: 'Latin', meaning: '水', derivatives: ['aquarium', 'aquatic', 'aqueduct', 'aquifer', 'aquamarine'] },
+      { root: 'terr', lang: 'Latin', meaning: '地・土', derivatives: ['territory', 'terrain', 'terrestrial', 'terrace', 'Mediterranean'] },
+      { root: 'astr/aster', lang: 'Greek', meaning: '星', derivatives: ['astronomy', 'astronaut', 'asteroid', 'astrology', 'disaster'] },
+      { root: 'dent', lang: 'Latin', meaning: '歯', derivatives: ['dental', 'dentist', 'denture', 'trident', 'indent'] },
+      { root: 'grad/gress', lang: 'Latin', meaning: '歩む', derivatives: ['graduate', 'progress', 'gradual', 'aggressive', 'regress'] },
+      { root: 'loc', lang: 'Latin', meaning: '場所', derivatives: ['location', 'local', 'relocate', 'locomotive', 'allocate'] },
+      { root: 'navig', lang: 'Latin', meaning: '航行', derivatives: ['navigate', 'navigation', 'navigator', 'circumnavigate', 'navigable'] },
+      { root: 'nov', lang: 'Latin', meaning: '新しい', derivatives: ['novel', 'innovation', 'novice', 'renovate', 'novelty'] },
+      { root: 'pot', lang: 'Latin', meaning: '力・できる', derivatives: ['potential', 'potent', 'omnipotent', 'impotent', 'potency'] },
+    ];
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    function loadFavorites() {
+      try { return JSON.parse(localStorage.getItem('etymFavorites') || '[]'); } catch { return []; }
+    }
+
+    function saveFavorites(favs) {
+      localStorage.setItem('etymFavorites', JSON.stringify(favs));
+    }
+
+    function toggleFavorite(root) {
+      let favs = loadFavorites();
+      const idx = favs.indexOf(root);
+      if (idx === -1) favs.push(root);
+      else favs.splice(idx, 1);
+      saveFavorites(favs);
+      renderFavorites();
+      renderResults(currentResults);
+    }
+
+    let currentResults = [];
+
+    function renderCard(item) {
+      const favs = loadFavorites();
+      const isFav = favs.includes(item.root);
+      const card = document.createElement('div');
+      card.className = 'bg-white rounded-xl shadow p-5 border-l-4 ' + (item.lang === 'Greek' ? 'border-green-400' : 'border-indigo-400');
+
+      const header = document.createElement('div');
+      header.className = 'flex items-center justify-between mb-3';
+
+      const titleDiv = document.createElement('div');
+      const rootSpan = document.createElement('span');
+      rootSpan.className = 'text-2xl font-bold ' + (item.lang === 'Greek' ? 'text-green-700' : 'text-indigo-700');
+      rootSpan.textContent = item.root;
+      const badge = document.createElement('span');
+      badge.className = 'ml-2 text-xs px-2 py-1 rounded-full ' + (item.lang === 'Greek' ? 'bg-green-100 text-green-700' : 'bg-indigo-100 text-indigo-700');
+      badge.textContent = item.lang;
+      const meaning = document.createElement('span');
+      meaning.className = 'ml-3 text-gray-600 font-medium';
+      meaning.textContent = '＝ ' + item.meaning;
+      titleDiv.appendChild(rootSpan);
+      titleDiv.appendChild(badge);
+      titleDiv.appendChild(meaning);
+
+      const favBtn = document.createElement('button');
+      favBtn.className = 'text-2xl transition hover:scale-110';
+      favBtn.textContent = isFav ? '⭐' : '☆';
+      favBtn.setAttribute('aria-label', isFav ? 'お気に入りから削除' : 'お気に入りに追加');
+      favBtn.addEventListener('click', () => toggleFavorite(item.root));
+
+      header.appendChild(titleDiv);
+      header.appendChild(favBtn);
+
+      const derLabel = document.createElement('p');
+      derLabel.className = 'text-sm text-gray-500 mb-2';
+      derLabel.textContent = '派生語:';
+
+      const derList = document.createElement('div');
+      derList.className = 'flex flex-wrap gap-2';
+      item.derivatives.forEach(w => {
+        const tag = document.createElement('span');
+        tag.className = 'bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-sm font-mono';
+        tag.textContent = w;
+        derList.appendChild(tag);
+      });
+
+      card.appendChild(header);
+      card.appendChild(derLabel);
+      card.appendChild(derList);
+      return card;
+    }
+
+    function renderResults(results) {
+      currentResults = results;
+      const area = document.getElementById('resultsArea');
+      area.innerHTML = '';
+      if (results.length === 0) {
+        const msg = document.createElement('p');
+        msg.className = 'text-center text-gray-400';
+        msg.textContent = '該当する語根が見つかりませんでした';
+        area.appendChild(msg);
+        return;
+      }
+      results.forEach(item => area.appendChild(renderCard(item)));
+    }
+
+    function renderFavorites() {
+      const favs = loadFavorites();
+      const list = document.getElementById('favoritesList');
+      const empty = document.getElementById('favEmpty');
+      list.innerHTML = '';
+      if (favs.length === 0) {
+        empty.style.display = '';
+        return;
+      }
+      empty.style.display = 'none';
+      favs.forEach(root => {
+        const item = ROOTS.find(r => r.root === root);
+        if (!item) return;
+        const tag = document.createElement('button');
+        tag.className = 'bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-semibold hover:bg-yellow-200 transition';
+        tag.setAttribute('aria-label', root + ' の詳細を表示');
+        tag.textContent = root + ' (' + item.meaning + ')';
+        tag.addEventListener('click', () => {
+          document.getElementById('searchInput').value = root;
+          doSearch(root);
+        });
+        list.appendChild(tag);
+      });
+    }
+
+    function doSearch(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        renderResults(ROOTS);
+        return;
+      }
+      const results = ROOTS.filter(r =>
+        r.root.toLowerCase().includes(q) ||
+        r.meaning.includes(q) ||
+        r.derivatives.some(d => d.toLowerCase().includes(q))
+      );
+      renderResults(results);
+    }
+
+    document.getElementById('searchBtn').addEventListener('click', () => {
+      doSearch(document.getElementById('searchInput').value);
+    });
+    document.getElementById('searchInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') doSearch(e.target.value);
+    });
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      document.getElementById('searchInput').value = '';
+      renderResults(ROOTS);
+    });
+
+    renderResults(ROOTS);
+    renderFavorites();
+  </script>
+</body>
+</html>
